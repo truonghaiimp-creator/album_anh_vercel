@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bộ Sưu Tập Hình Ảnh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-hover: #222630;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #38bdf8;
+      --radius: 12px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="search"], select, button {
+      font-family: inherit;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input[type="search"] {
+      width: 210px;
+    }
+
+    input[type="search"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+    }
+
+    button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Bố cục Masonry */
+    .gallery-masonry {
+      column-count: 4;
+      column-gap: 16px;
+    }
+
+    .gallery-masonry .photo-card {
+      break-inside: avoid;
+      margin-bottom: 16px;
+    }
+
+    /* Bố cục Grid vuông */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .gallery-grid .photo-card {
+      aspect-ratio: 1 / 1;
+    }
+
+    .gallery-grid .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .photo-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      opacity: 0;
+      transform: scale(1.01);
+      transition: opacity 0.4s ease, transform 0.35s ease;
+    }
+
+    .photo-card img.loaded {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .photo-card:hover img.loaded {
+      transform: scale(1.03);
+    }
+
+    .photo-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 28px 12px 10px;
+      background: linear-gradient(to top, rgba(0,0,0,0.72), transparent);
+      color: #fff;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-card:hover .photo-overlay {
+      opacity: 1;
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    /* Lightbox xem toàn màn hình */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 10, 14, 0.96);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #f3f4f6;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: rgba(0, 0, 0, 0.4);
+      gap: 12px;
+    }
+
+    .lb-meta {
+      font-size: 0.875rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-meta span {
+      color: #9ca3af;
+      font-size: 0.8rem;
+      margin-left: 10px;
+    }
+
+    .lb-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lb-actions button {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .lb-actions button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .lb-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 64px;
+      overflow: hidden;
+    }
+
+    .lb-stage img {
+      max-width: 100%;
+      max-height: calc(100vh - 110px);
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      user-select: none;
+    }
+
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      justify-content: center;
+      font-size: 1.2rem;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: none;
+    }
+
+    .nav-prev { left: 14px; }
+    .nav-next { right: 14px; }
+
+    @media (max-width: 1100px) {
+      .gallery-masonry { column-count: 3; }
+    }
+
+    @media (max-width: 768px) {
+      .gallery-masonry { column-count: 2; column-gap: 10px; }
+      .gallery-masonry .photo-card { margin-bottom: 10px; }
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      header { padding: 12px 16px; }
+      main { padding: 14px; }
+      input[type="search"] { width: 100%; }
+      .lb-stage { padding: 8px 12px; }
+      .nav-btn { width: 36px; height: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="title-group">
+        <h1 id="albumTitle">Đang tải bộ sưu tập</h1>
+        <p id="albumCount">Kết nối dữ liệu hình ảnh</p>
+      </div>
+      <div class="controls">
+        <input type="search" id="searchInput" placeholder="Tìm tên ảnh" />
+        <select id="sortSelect" aria-label="Sắp xếp">
+          <option value="name_asc">Tên A đến Z</option>
+          <option value="name_desc">Tên Z đến A</option>
+          <option value="date_desc">Mới nhất trước</option>
+          <option value="date_asc">Cũ nhất trước</option>
+        </select>
+        <button id="layoutMasonry" class="active" title="Lưới nghệ thuật">So le</button>
+        <button id="layoutGrid" title="Lưới vuông">Lưới đều</button>
+        <button id="themeToggle" title="Đổi giao diện Sáng hoặc Tối">Giao diện</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="statusBox" class="status-box">Đang tải danh sách hình ảnh từ Google Drive</div>
+    <div id="gallery" class="gallery-masonry"></div>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div class="lb-top">
+      <div class="lb-meta">
+        <strong id="lbTitle">Tên ảnh</strong>
+        <span id="lbCounter">1 / 1</span>
+      </div>
+      <div class="lb-actions">
+        <button id="lbSlideBtn">Trình chiếu</button>
+        <button id="lbShareBtn">Chép liên kết</button>
+        <button id="lbDownloadBtn">Tải xuống</button>
+        <button id="lbCloseBtn">Đóng</button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lbStage">
+      <button class="nav-btn nav-prev" id="lbPrev" aria-label="Ảnh trước">&#10094;</button>
+      <img id="lbImage" src="" alt="" />
+      <button class="nav-btn nav-next" id="lbNext" aria-label="Ảnh kế tiếp">&#10095;</button>
+    </div>
+  </div>
+
+  <script>
+    let allPhotos = [];
+    let filteredPhotos = [];
+    let currentIndex = 0;
+    let slideTimer = null;
+
+    const galleryEl = document.getElementById('gallery');
+    const statusBox = document.getElementById('statusBox');
+    const albumTitleEl = document.getElementById('albumTitle');
+    const albumCountEl = document.getElementById('albumCount');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const lightbox = document.getElementById('lightbox');
+    const lbImage = document.getElementById('lbImage');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbCounter = document.getElementById('lbCounter');
+    const lbSlideBtn = document.getElementById('lbSlideBtn');
+
+    function getThumbUrl(id) {
+      return `https://lh3.googleusercontent.com/d/${id}=w900`;
+    }
+
+    function getFullUrl(id) {
+      return `https://lh3.googleusercontent.com/d/${id}=w2400`;
+    }
+
+    function getFallbackUrl(id) {
+      return `https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
+    }
+
+    function cleanName(filename) {
+      return filename.replace(/\.[^/.]+$/, '');
+    }
+
+    function formatDate(photo) {
+      const raw = photo.imageMediaMetadata?.time || photo.createdTime;
+      if (!raw) return '';
+      const normalized = raw.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
+      const d = new Date(normalized);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('vi-VN');
+    }
+
+    async function loadAlbum() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const customFolder = params.get('folderId');
+        const endpoint = customFolder ? `/api/album?folderId=${encodeURIComponent(customFolder)}` : '/api/album';
+
+        const res = await fetch(endpoint);
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Không thể tải dữ liệu');
+        }
+
+        document.title = data.albumTitle;
+        albumTitleEl.textContent = data.albumTitle;
+        allPhotos = data.photos || [];
+
+        if (allPhotos.length === 0) {
+          statusBox.textContent = 'Thư mục này chưa có tệp hình ảnh nào.';
+          albumCountEl.textContent = '0 hình ảnh';
+          return;
+        }
+
+        statusBox.style.display = 'none';
+        applyFilterAndSort();
+        checkUrlHash();
+      } catch (err) {
+        statusBox.textContent = `Lỗi: ${err.message}`;
+        albumTitleEl.textContent = 'Chưa kết nối được album';
+      }
+    }
+
+    function applyFilterAndSort() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const sortMode = sortSelect.value;
+
+      filteredPhotos = allPhotos.filter(p =>
+        p.name.toLowerCase().includes(keyword) ||
+        (p.description && p.description.toLowerCase().includes(keyword))
+      );
+
+      filteredPhotos.sort((a, b) => {
+        if (sortMode === 'name_asc') return a.name.localeCompare(b.name, 'vi');
+        if (sortMode === 'name_desc') return b.name.localeCompare(a.name, 'vi');
+        const timeA = new Date((a.imageMediaMetadata?.time || a.createdTime || '').replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3')).getTime() || 0;
+        const timeB = new Date((b.imageMediaMetadata?.time || b.createdTime || '').replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3')).getTime() || 0;
+        return sortMode === 'date_desc' ? timeB - timeA : timeA - timeB;
+      });
+
+      albumCountEl.textContent = `${filteredPhotos.length} hình ảnh`;
+      renderGallery();
+    }
+
+    function renderGallery() {
+      galleryEl.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
+      filteredPhotos.forEach((photo, idx) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.onclick = () => openLightbox(idx);
+
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = cleanName(photo.name);
+        img.src = getThumbUrl(photo.id);
+        img.onload = () => img.classList.add('loaded');
+        img.onerror = () => {
+          if (!img.dataset.retried) {
+            img.dataset.retried = '1';
+            img.src = getFallbackUrl(photo.id);
+          }
+        };
+
+        const overlay = document.createElement('div');
+        overlay.className = 'photo-overlay';
+        const dateStr = formatDate(photo);
+        overlay.textContent = dateStr ? `${cleanName(photo.name)} (${dateStr})` : cleanName(photo.name);
+
+        card.appendChild(img);
+        card.appendChild(overlay);
+        fragment.appendChild(card);
+      });
+
+      galleryEl.appendChild(fragment);
+    }
+
+    function openLightbox(index) {
+      if (filteredPhotos.length === 0) return;
+      currentIndex = (index + filteredPhotos.length) % filteredPhotos.length;
+      const photo = filteredPhotos[currentIndex];
+
+      lbImage.src = getFullUrl(photo.id);
+      lbImage.onerror = () => {
+        lbImage.src = getFallbackUrl(photo.id);
+      };
+
+      const dateStr = formatDate(photo);
+      lbTitle.textContent = cleanName(photo.name);
+      lbCounter.textContent = dateStr
+        ? `${currentIndex + 1} / ${filteredPhotos.length} | ${dateStr}`
+        : `${currentIndex + 1} / ${filteredPhotos.length}`;
+
+      lightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      history.replaceState(null, '', `#photo=${photo.id}`);
+    }
+
+    function closeLightbox() {
+      stopSlideshow();
+      lightbox.classList.remove('open');
+      document.body.style.overflow = '';
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    function stopSlideshow() {
+      if (slideTimer) {
+        clearInterval(slideTimer);
+        slideTimer = null;
+        lbSlideBtn.textContent = 'Trình chiếu';
+      }
+    }
+
+    function toggleSlideshow() {
+      if (slideTimer) {
+        stopSlideshow();
+      } else {
+        lbSlideBtn.textContent = 'Dừng chiếu';
+        slideTimer = setInterval(() => openLightbox(currentIndex + 1), 3500);
+      }
+    }
+
+    function checkUrlHash() {
+      const hash = window.location.hash;
+      if (hash.startsWith('#photo=')) {
+        const targetId = hash.replace('#photo=', '');
+        const idx = filteredPhotos.findIndex(p => p.id === targetId);
+        if (idx !== -1) openLightbox(idx);
+      }
+    }
+
+    searchInput.addEventListener('input', applyFilterAndSort);
+    sortSelect.addEventListener('change', applyFilterAndSort);
+
+    document.getElementById('layoutMasonry').onclick = (e) => {
+      galleryEl.className = 'gallery-masonry';
+      e.target.classList.add('active');
+      document.getElementById('layoutGrid').classList.remove('active');
+    };
+
+    document.getElementById('layoutGrid').onclick = (e) => {
+      galleryEl.className = 'gallery-grid';
+      e.target.classList.add('active');
+      document.getElementById('layoutMasonry').classList.remove('active');
+    };
+
+    document.getElementById('themeToggle').onclick = () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    };
+
+    document.getElementById('lbPrev').onclick = () => openLightbox(currentIndex - 1);
+    document.getElementById('lbNext').onclick = () => openLightbox(currentIndex + 1);
+    document.getElementById('lbCloseBtn').onclick = closeLightbox;
+    lbSlideBtn.onclick = toggleSlideshow;
+
+    document.getElementById('lbShareBtn').onclick = async () => {
+      await navigator.clipboard.writeText(window.location.href);
+      const btn = document.getElementById('lbShareBtn');
+      btn.textContent = 'Đã chép';
+      setTimeout(() => { btn.textContent = 'Chép liên kết'; }, 1500);
+    };
+
+    document.getElementById('lbDownloadBtn').onclick = () => {
+      const photo = filteredPhotos[currentIndex];
+      window.open(`https://drive.google.com/uc?export=download&id=${photo.id}`, '_blank');
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
+      if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
+    });
+
+    let touchStartX = 0;
+    const lbStage = document.getElementById('lbStage');
+    lbStage.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+    lbStage.addEventListener('touchend', e => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 50) {
+        openLightbox(diff > 0 ? currentIndex - 1 : currentIndex + 1);
+      }
+    });
+
+    loadAlbum();
+  </script>
+</body>
+</html>
